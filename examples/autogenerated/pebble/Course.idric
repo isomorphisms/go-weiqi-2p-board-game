@@ -1,0 +1,157 @@
+module Course
+
+import Data.Text
+import Data.List
+
+-- Each goal records only the crossings it needs.
+data Goal = Star Number | Anywhere | Corner | Beside Number | Bridge |
+            Find Number | Capture Number | Rescue Number | CloseOne Number |
+            FinishPair Number
+
+data Guide = Stars | Try
+record Exercise where
+  constructor ExerciseStep
+  goal : Goal
+  black : List Number
+  white : List Number
+  guide : Guide
+  ask : Text
+  notice : Text
+
+record Chapter where
+  constructor Teach
+  title : Text
+  steps : List Exercise
+
+first_stones : Chapter
+first_stones = Teach "Your first stones" [
+  ExerciseStep (Star 12) [] [] Stars
+    "Hi! I’m Pip. Tap the star to put down a black stone."
+    "Right where the lines cross! Black goes first.",
+  ExerciseStep (Star 16) [12] [8] Stars
+    "I played White. Leave your stone there. Tap the new star."
+    "Now you have two! Stones stay put until they’re captured.",
+  ExerciseStep Anywhere [12,16] [8,2] Try
+    "Your turn. Pick any empty place where lines meet."
+    "That works! Any empty crossing was a choice here.",
+  ExerciseStep Corner [] [] Try
+    "A fresh board! Can you put a stone in any corner?"
+    "Even the very ends of the lines are places to play."
+  ]
+
+connections : Chapter
+connections = Teach "Side by side" [
+  ExerciseStep (Star 13) [12] [] Stars
+    "Give this stone a neighbor. Tap the star beside it."
+    "One little line joins them. Now they’re a team!",
+  ExerciseStep (Beside 8) [8] [] Try
+    "Put a stone one step away. Follow a line."
+    "That works! Up, down, left or right can all join stones.",
+  ExerciseStep Bridge [6,16] [] Try
+    "Can one new stone join these two?"
+    "You filled the gap. All three are connected.",
+  ExerciseStep Bridge [12,18] [] Try
+    "These two are diagonal. Help them join with one stone."
+    "You made a bend! There are two ways to do that."
+  ]
+
+breathing : Chapter
+breathing = Teach "Room to breathe" [
+  ExerciseStep (Find 12) [12] [] Stars
+    "Let’s count! Tap all the stars. Each is a breathing spot."
+    "Four! Each breathing spot is called a liberty.",
+  ExerciseStep (Find 9) [9] [] Try
+    "Find every breathing spot for this stone on the edge."
+    "Three! The lines stop at the edge.",
+  ExerciseStep (Find 20) [20] [] Try
+    "How many in the corner? Tap each breathing spot."
+    "Just two. The corner has only two ways out.",
+  ExerciseStep (Find 20) [15] [20] Try
+    "Black took one spot. Find White’s last breathing spot."
+    "One left! Watch what happens if Black plays there."
+  ]
+
+capture : Chapter
+capture = Teach "Your first capture" [
+  ExerciseStep (Capture 20) [15] [20] Stars
+    "Play Black on White’s last breathing spot."
+    "Pop! White ran out of breathing room. You captured it!",
+  ExerciseStep (Capture 4) [3] [4] Try
+    "Can you catch White in this corner, too?"
+    "There it is! That corner stone had just one way out.",
+  ExerciseStep (Capture 10) [5,11] [10] Try
+    "Now White is on the edge. Can you catch it?"
+    "The edge has three spots. You filled the last one.",
+  ExerciseStep (Capture 12) [7,11,17] [12] Try
+    "One white stone in the middle. Where can you catch it?"
+    "All four spots filled. The white stone comes off."
+  ]
+
+rescue : Chapter
+rescue = Teach "A little rescue" [
+  ExerciseStep (Rescue 12) [12] [7,11,17] Stars
+    "Now it’s your stone in the middle! Give it room to breathe."
+    "The new stone shares its breathing spots. Both are safe for now.",
+  ExerciseStep (Rescue 0) [0] [1] Try
+    "White is closing in. Help your corner stone breathe."
+    "You gave your stone a way out along the edge.",
+  ExerciseStep (Rescue 22) [22] [17,23] Try
+    "Can you find a neighbor for Black along the bottom?"
+    "Look at the open spots beside your new stone!",
+  ExerciseStep (Rescue 8) [8] [7,9,13] Try
+    "Which spot will save your black stone?"
+    "You found the only way out. Now the two share their space."
+  ]
+
+groups : Chapter
+groups = Teach "Catch a pair" [
+  ExerciseStep (Find 1) [0,6] [1,2] Try
+    "These white stones share their air. Find all their breathing spots."
+    "Two spots for the whole pair. Either one keeps both on the board.",
+  ExerciseStep (CloseOne 1) [0,6] [1,2] Try
+    "Fill either breathing spot. Will the pair stay or go?"
+    "Both stayed! They still share one more spot.",
+  ExerciseStep (FinishPair 1) [0,6,7] [1,2] Try
+    "White skips a turn. Play on the last spot. Watch both stones."
+    "Both came off together! You caught the whole pair.",
+  ExerciseStep (Capture 17) [11,12,15,21,22] [16,17] Try
+    "One last pair. Can you catch both with a single stone?"
+    "Two in one move! Ready to play with a friend?"
+  ]
+
+course : List Chapter
+course = [first_stones, connections, breathing, capture, rescue, groups]
+
+describe : Goal → (Text, Text)
+describe (Star point) = ("star",show point)
+describe Anywhere = ("any","-")
+describe Corner = ("corner","-")
+describe (Beside point) = ("beside",show point)
+describe Bridge = ("bridge","-")
+describe (Find point) = ("find",show point)
+describe (Capture point) = ("capture",show point)
+describe (Rescue point) = ("rescue",show point)
+describe (CloseOne point) = ("close",show point)
+describe (FinishPair point) = ("finish",show point)
+
+assistance : Guide → Text
+assistance Stars = "stars"
+assistance Try = "try"
+
+points : List Number → Text
+points locations = joinBy "," (map show locations)
+
+instruction : Text → Exercise → Text
+instruction heading step =
+  let (action, focus) = describe step.goal in
+  joinBy "\t" [heading, action, focus, points step.black, points step.white,
+              assistance step.guide, step.ask, step.notice]
+
+instructions : Chapter → List Text
+instructions lesson = map (instruction lesson.title) lesson.steps
+
+lesson_table : List Chapter → Text
+lesson_table lessons = joinBy "\n" (concatMap instructions lessons)
+
+main : IO ()
+main = putStrLn (lesson_table course)

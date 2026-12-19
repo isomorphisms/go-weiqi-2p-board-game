@@ -1,0 +1,24 @@
+Your first stones	star	12			stars	Hi! I’m Pip. Tap the star to put down a black stone.	Right where the lines cross! Black goes first.
+Your first stones	star	16	12	8	stars	I played White. Leave your stone there. Tap the new star.	Now you have two! Stones stay put until they’re captured.
+Your first stones	any	-	12,16	8,2	try	Your turn. Pick any empty place where lines meet.	That works! Any empty crossing was a choice here.
+Your first stones	corner	-			try	A fresh board! Can you put a stone in any corner?	Even the very ends of the lines are places to play.
+Side by side	star	13	12		stars	Give this stone a neighbor. Tap the star beside it.	One little line joins them. Now they’re a team!
+Side by side	beside	8	8		try	Put a stone one step away. Follow a line.	That works! Up, down, left or right can all join stones.
+Side by side	bridge	-	6,16		try	Can one new stone join these two?	You filled the gap. All three are connected.
+Side by side	bridge	-	12,18		try	These two are diagonal. Help them join with one stone.	You made a bend! There are two ways to do that.
+Room to breathe	find	12	12		stars	Let’s count! Tap all the stars. Each is a breathing spot.	Four! Each breathing spot is called a liberty.
+Room to breathe	find	9	9		try	Find every breathing spot for this stone on the edge.	Three! The lines stop at the edge.
+Room to breathe	find	20	20		try	How many in the corner? Tap each breathing spot.	Just two. The corner has only two ways out.
+Room to breathe	find	20	15	20	try	Black took one spot. Find White’s last breathing spot.	One left! Watch what happens if Black plays there.
+Your first capture	capture	20	15	20	stars	Play Black on White’s last breathing spot.	Pop! White ran out of breathing room. You captured it!
+Your first capture	capture	4	3	4	try	Can you catch White in this corner, too?	There it is! That corner stone had just one way out.
+Your first capture	capture	10	5,11	10	try	Now White is on the edge. Can you catch it?	The edge has three spots. You filled the last one.
+Your first capture	capture	12	7,11,17	12	try	One white stone in the middle. Where can you catch it?	All four spots filled. The white stone comes off.
+A little rescue	rescue	12	12	7,11,17	stars	Now it’s your stone in the middle! Give it room to breathe.	The new stone shares its breathing spots. Both are safe for now.
+A little rescue	rescue	0	0	1	try	White is closing in. Help your corner stone breathe.	You gave your stone a way out along the edge.
+A little rescue	rescue	22	22	17,23	try	Can you find a neighbor for Black along the bottom?	Look at the open spots beside your new stone!
+A little rescue	rescue	8	8	7,9,13	try	Which spot will save your black stone?	You found the only way out. Now the two share their space.
+Catch a pair	find	1	0,6	1,2	try	These white stones share their air. Find all their breathing spots.	Two spots for the whole pair. Either one keeps both on the board.
+Catch a pair	close	1	0,6	1,2	try	Fill either breathing spot. Will the pair stay or go?	Both stayed! They still share one more spot.
+Catch a pair	finish	1	0,6,7	1,2	try	White skips a turn. Play on the last spot. Watch both stones.	Both came off together! You caught the whole pair.
+Catch a pair	capture	17	11,12,15,21,22	16,17	try	One last pair. Can you catch both with a single stone?	Two in one move! Ready to play with a friend?

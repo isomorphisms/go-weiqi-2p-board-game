@@ -1,0 +1,38 @@
+#!/usr/bin/env grease
+set -eu -o pipefail
+if (len(ARGV) !== 1 or not ARGV[0].startsWith('/')) {
+    printf '\033[31mFAIL\033[0m Provide the absolute path to the built Idriç checkout.\n' >&2
+    exit 2
+}
+var here = "$(dirname -- "$(realpath -- "$0")")"
+var idric = ARGV[0]
+var compiler = "$idric/build/exec/idris2"
+var revision = '2bce7677f513d711875e978bd6f5ad28b9e54d58'
+test "$(git -C "$idric" rev-parse HEAD)" = "$revision"
+test -x "$compiler"
+"$compiler" --version | grep -F '0.8.0-2bce7677f'
+test -d "$idric/_/libs/prelude/build/ttc"
+test -d "$idric/_/libs/base/build/ttc"
+printf '6dec8feaa6386137e58e0785a633e9cd995768e00c7b4eae710f883f2b8e5c69  %s\n' "$idric/LICENSE" | sha256sum -c -
+cd "$here"
+printf '\033[36mBuilding the 5 by 5 rules\033[0m\n'
+var work = "$(mktemp -d "$here/.build.XXXXXXXX")"
+cp FirstStones.idric "$work/"
+forkwait {
+    cd "$work"
+    env IDRIS2_PATH="$idric/_/libs/prelude/build/ttc:$idric/_/libs/base/build/ttc" \
+        IDRIS2_DATA="$idric/_/support" \
+        "$compiler" --cg javascript --output-dir . -o compiled.js FirstStones.idric
+}
+test -s "$work/compiled.js"
+# Keep generated runtime names private. The foreign boundary exports Stones.
+printf '/* Built from FirstStones.idric by rebuild.grease.\nIdriç runtime and standard library license\n\n' > "$work/rules.js"
+cat "$idric/LICENSE" >> "$work/rules.js"
+printf '*/\n;(function () {\n' >> "$work/rules.js"
+cat "$work/compiled.js" >> "$work/rules.js"
+printf '\n})();\n' >> "$work/rules.js"
+node "$here/rules.test.cjs" "$work/rules.js"
+mv "$work/rules.js" "$here/rules.js"
+rm -r -- "$work"
+sha256sum "$here/rules.js"
+printf '\033[32mPASS\033[0m Compiled rules installed in the example.\n'

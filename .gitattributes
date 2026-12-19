@@ -1,0 +1,3 @@
+*.idric linguist-language=Idris
+rules.js linguist-generated=true
+course.tsv linguist-generated=true

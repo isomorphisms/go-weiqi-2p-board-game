@@ -1,0 +1,25 @@
+#!/usr/bin/env grease
+set -eu -o pipefail
+if (len(ARGV) !== 1 or not ARGV[0].startsWith('/')) {
+  printf '\033[31mFAIL\033[0m Expected the absolute path of the built Idriç checkout.\n' >&2
+  exit 2
+}
+var idric = ARGV[0]
+var here = "$(dirname -- "$(realpath -- "$0")")"
+test "$(git -C "$idric" rev-parse HEAD)" = '2bce7677f513d711875e978bd6f5ad28b9e54d58'
+var compiler = "$idric/build/exec/idris2"
+"$compiler" --version | grep -F '0.8.0-2bce7677f'
+var work = "$(mktemp -d "$here/.build.XXXXXXXX")"
+cp "$here/Course.idric" "$work/"
+cd "$work"
+printf '\033[36mGenerating lessons\033[0m\n'
+env IDRIS2_PATH="$idric/_/libs/prelude/build/ttc:$idric/_/libs/base/build/ttc" \
+  IDRIS2_DATA="$idric/_/support" "$compiler" --cg node -o course Course.idric
+node build/exec/course > course.tsv
+test "$(wc -l < course.tsv)" -eq 24
+test "$(awk -F '\t' 'NF != 8 {bad++} END {print bad+0}' course.tsv)" -eq 0
+mv course.tsv "$here/course.tsv"
+cd "$here"
+rm -r -- "$work"
+sha256sum course.tsv
+printf '\033[32mPASS\033[0m Lesson table compiled.\n'

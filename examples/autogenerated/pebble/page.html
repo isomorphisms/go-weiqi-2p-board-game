@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#192e32">
+<title>First Stones · Learn Go with Pip</title>
+<link rel="stylesheet" href="cove.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+ <symbol id="star" viewBox="0 0 48 48"><path d="M20.9 4.8Q24-1 27.1 4.8L32 15l11 1.6q6.6.9 2 5.6l-8 8 1.9 11.1q1.1 6.3-4.5 3.2L24 39l-10.4 5.5q-5.6 3.1-4.5-3.2L11 30.2l-8-8q-4.6-4.7 2-5.6L16 15Z" fill="#ffdc47" stroke="#9b521d" stroke-width="2.1" stroke-linejoin="round"/><path d="M7 20l11-1.8L24 6" fill="none" stroke="#fff7b3" stroke-width="3.5" stroke-linecap="round"/></symbol>
+ <symbol id="map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></symbol>
+ <symbol id="on" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></symbol>
+ <symbol id="off" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m-6 0 6-6"/></symbol>
+ <symbol id="back" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+ <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+ <symbol id="tick" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+ <symbol id="lens" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></symbol>
+ <symbol id="twinkle" viewBox="0 0 20 20"><path d="M10 0Q11 9 20 10 11 11 10 20 9 11 0 10 9 9 10 0Z" fill="#ffe289" stroke="none"/></symbol>
+</defs></svg>
+<div class="lake" aria-hidden="true">
+ <svg viewBox="0 0 460 325" preserveAspectRatio="none">
+  <defs><path id="pine" d="M0 0l-7 19 3-1-7 15 5-1-9 14h30L6 32l5 1-7-15 3 1z"/></defs>
+  <path fill="#336566" d="M0 26Q35 45 70 85T168 125Q260 76 297 97T460 30V187H0Z"/>
+  <path fill="#214c50" d="M0 59Q57 80 129 130T272 153Q367 134 460 62V187H0Z"/>
+  <path fill="#11353d" d="M0 95Q28 105 49 134T115 173L0 180M460 115Q428 124 415 138T350 176L460 181"/>
+  <g fill="#11353d"><use href="#pine" x="9" y="63"/><use href="#pine" x="28" y="82"/><use href="#pine" x="43" y="105"/><use href="#pine" x="452" y="77"/><use href="#pine" x="431" y="99"/><use href="#pine" x="414" y="115"/></g>
+  <path stroke="#83c0aa" stroke-width="2" opacity=".45" stroke-linecap="round" d="M-12 194h61m-28 8h55m318-10h74m-113 9h67M10 250h52m-39 8h24m308-23h88m-12 12h45"/>
+  <path fill="#0e2e36" d="M0 234Q15 237 34 266Q54 243 65 273T96 305Q112 299 139 325H0M460 242Q438 233 401 288Q374 266 357 313L323 325H460"/>
+ </svg>
+</div>
+<main>
+ <header>
+  <button class="square" id="open" aria-label="Lessons and two-player game"><svg><use href="#map"/></svg></button>
+  <div class="progress"><h1></h1><div id="meter"></div></div>
+  <button class="square" id="voice" aria-label="Turn on voice"><svg><use href="#on"/></svg></button>
+ </header>
+ <div id="coach">
+  <svg viewBox="0 0 130 140" id="pip" aria-hidden="true">
+    <ellipse cx="65" cy="130" rx="55" ry="7" fill="#0b2932" opacity=".55"/>
+    <g id="float">
+     <path d="M81 119q29 3 40-12 12 14-16 22H76" fill="#98614a" stroke="#402627" stroke-width="3"/>
+     <path d="M33 124Q16 78 64 79Q109 80 94 125Q65 138 33 124" fill="#ac6746" stroke="#492924" stroke-width="3"/>
+     <ellipse cx="65" cy="111" rx="24" ry="19" fill="#ffd598"/>
+     <g id="head">
+      <g fill="#bd7649" stroke="#4b2b27" stroke-width="3"><circle cx="23" cy="36" r="14"/><circle cx="106" cy="36" r="14"/></g>
+      <g fill="#6c3930"><circle cx="23" cy="37" r="8"/><circle cx="105" cy="37" r="8"/></g>
+      <path fill="#c87c4c" stroke="#492924" stroke-width="3" d="M12 64Q12 12 59 13Q51 7 49 6Q62 3 70 11L76 6 77 14Q114 20 117 64C121 109 10 111 12 64Z"/>
+      <path fill="#e59c5e" d="M21 45Q32 16 61 16L56 10 70 15 74 12 74 16Q102 24 107 43Q82 22 65 28Q37 25 21 45"/>
+      <path fill="#ffe0aa" d="M16 65C18 37 49 30 65 48C82 31 110 37 114 65C119 104 11 104 16 65"/>
+      <path d="M45 41q-5-3-10 2m49-2q6-4 10 1" fill="none" stroke="#71412f" stroke-width="3" stroke-linecap="round"/>
+      <g class="eyes"><ellipse cx="43" cy="58" rx="6.7" ry="8" fill="#281d22"/><ellipse cx="87" cy="58" rx="6.7" ry="8" fill="#281d22"/><g fill="white"><circle cx="45" cy="55" r="2.6"/><circle cx="89" cy="55" r="2.6"/></g></g>
+      <path class="smile" d="M36 59q7-11 14 0m30 0q7-11 14 0" fill="none" stroke="#36212a" stroke-width="4" stroke-linecap="round"/>
+      <g fill="#f38e78"><ellipse cx="31" cy="68" rx="8" ry="4"/><ellipse cx="99" cy="68" rx="8" ry="4"/></g>
+      <g stroke="#552d28" stroke-width="2.1" stroke-linecap="round"><path d="M27 68L9 65m17 10L8 78m96-10 17-3m-17 10 17 3"/><path d="M55 73Q65 93 75 73" fill="#e97866"/></g>
+      <g fill="#fff1ce"><ellipse cx="56" cy="69" rx="13" ry="9"/><ellipse cx="74" cy="69" rx="13" ry="9"/></g>
+      <path d="M52 76Q60 80 65 71Q70 80 78 76" fill="none" stroke="#5a352a" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M57 65Q55 59 65 60Q75 59 73 65Q65 75 57 65" fill="#36232a"/>
+      <ellipse cx="63" cy="62.5" rx="3" ry="1.25" fill="#94746b"/>
+     </g>
+     <path d="M34 92q31 14 60 0l-4 12q-25 14-51 0z" fill="#e25d4b" stroke="#713830" stroke-width="2"/>
+     <circle cx="65" cy="116" r="14" fill="#253342" stroke="#1b1a23" stroke-width="2.8"/><ellipse cx="61" cy="110" rx="5" ry="3" fill="#7b8b91"/>
+     <g fill="#bc744b" stroke="#492924" stroke-width="3"><path d="M32 104q5-2 13 5 14 0 10 11t-23 3q-5-4-3-13"/><path d="M97 104q-5-2-13 5-14 0-10 11t23 3q5-4 3-13"/></g>
+    </g>
+    <g fill="none" stroke="#78d6be" stroke-width="3.4" stroke-linecap="round"><path d="M14 126q12 6 25 4m49 0q15 1 26-4M50 135q16 3 29 0"/></g>
+    <use class="smile" href="#twinkle" width="20" height="20" x="100" y="1"/><use class="smile" href="#twinkle" width="13" height="13" x="9" y="6"/>
+  </svg>
+  <button id="bubble" aria-live="polite" aria-atomic="true"></button>
+ </div>
+ <div id="board" role="group" aria-label="Five by five Go board">
+  <svg viewBox="0 0 500 500" aria-hidden="true" id="wood">
+    <defs>
+     <pattern id="grain" width="500" height="91" patternUnits="userSpaceOnUse">
+      <path d="M-22 10Q140 2 243 10T534 9M-11 17Q113 8 255 16T523 15M-10 65Q109 48 295 67T556 61M-25 70Q100 54 283 74T555 71M-2 79Q123 70 280 83T505 87M-17 30Q100 20 274 38T525 32" stroke="#975112" stroke-width="2.5" fill="none" opacity=".072"/>
+      <path d="M-15 24Q114 14 305 27T514 21M-4 49Q140 42 308 54T534 54" stroke="#ffffd0" stroke-width="4" fill="none" opacity=".21"/>
+     </pattern>
+    </defs>
+    <rect width="500" height="500" fill="url(#grain)"/>
+    <path d="M54 54H446V446H54ZM152 54V446M250 54V446M348 54V446M54 152H446M54 250H446M54 348H446" fill="none" stroke="#78451f" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round"/>
+  </svg>
+  <div id="points"></div><div id="effects" aria-hidden="true"></div>
+ </div>
+ <footer>
+  <span id="task"></span>
+  <button id="help" class="chip"></button>
+  <button id="again" class="square" aria-label="Try this step again"><svg><use href="#back"/></svg></button>
+  <button id="next" class="primary"></button>
+ </footer>
+ <div id="audio_note" role="status" hidden></div>
+</main>
+<dialog id="lessons" aria-labelledby="book">
+ <div class="row"><h2 id="book">First Stones</h2><button class="square" id="dismiss" aria-label="Close"><svg><use href="#x"/></svg></button></div>
+ <p id="total"></p>
+ <div id="chapters"></div>
+ <button id="together" class="primary">Play with a friend <svg><use href="#arrow"/></svg></button>
+ <p class="caption">Two players · One phone · First capture wins</p>
+</dialog>
+<dialog id="restart" aria-label="Start a new game">
+ <h2>Start a new game?</h2>
+ <p>This will clear the board.</p>
+ <button class="primary" id="keep">Keep playing</button>
+ <button class="chip" id="clear">Clear the board</button>
+</dialog>
+<script type="text/plain" id="course">
+<!-- exercises -->
+</script>
+<script src="rules.js"></script>
+<script src="board.js"></script>
+</body></html>

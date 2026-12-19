@@ -1,0 +1,134 @@
+module FirstStones
+
+import Data.List
+import Data.Nat
+import Data.Text
+
+-- A first-capture game stops at the first move that removes a stone.
+-- No score or game history is needed by these two operations.
+
+data Color = Black | White
+
+Eq Color where
+  Black ≟ Black = True
+  White ≟ White = True
+  _ ≟ _ = False
+
+Point : Type
+Point = Number
+
+Board : Type
+Board = List (Maybe Color)
+
+record Group where
+  constructor Together
+  stones : List Point
+  liberties : List Point
+
+record Move where
+  constructor Placed
+  position : Board
+  captured : List Point
+
+side : Number
+side = 5
+
+area : Number
+area = side × side
+
+-- A row ends at its fifth intersection, even in flat storage.
+neighbors : Point → List Point
+neighbors point =
+  let column = modNatNZ point side ItIsSucc
+  in (if point >= side then [minus point side] else []) ++
+     (if point + side < area then [point + side] else []) ++
+     (if column > 0 then [minus point 1] else []) ++
+     (if column + 1 < side then [point + 1] else [])
+
+occupant : Board → Point → Maybe Color
+occupant board point = join (head' (drop point board))
+
+-- Pending points are unique and disjoint from visited points.
+-- Each visit consumes one of at most 25 stones, even in a loop.
+follow_chain : Board → Color → Number → List Point → List Point → List Point
+follow_chain board color 0 pending visited = visited
+follow_chain board color _ [] visited = visited
+follow_chain board color (S remaining) (point :: pending) visited =
+  let seen = point :: visited
+      joins = \p ⇒ occupant board p ≟ Just color && not (elem p seen) && not (elem p pending)
+      fresh = filter joins (neighbors point)
+  in follow_chain board color remaining (fresh ++ pending) seen
+
+group_at : Board → Point → Group
+group_at board point =
+  case occupant board point of
+    Nothing ⇒ Together [] []
+    Just color ⇒
+      let members = follow_chain board color area [point] []
+          open_points = filter (\p ⇒ occupant board p ≟ Nothing) (concatMap neighbors members)
+      in Together members (nub open_points)
+
+place : Board → Point → Maybe Color → Board
+place board point color = take point board ++ (color :: drop (S point) board)
+
+trapped_enemies : Board → Color → Point → List Point
+trapped_enemies board color point =
+  case occupant board point of
+    Nothing ⇒ []
+    Just other ⇒
+      if other ≟ color then []
+      else let enemy = group_at board point
+           in if null enemy.liberties then enemy.stones else []
+
+play : Board → Point → Color → Maybe Move
+play board point color =
+  if point >= area || not (occupant board point ≟ Nothing) then Nothing
+  else
+    let placed = place board point (Just color)
+        removed = nub (concatMap (trapped_enemies placed color) (neighbors point))
+        after = foldl (\position, p ⇒ place position p Nothing) placed removed
+    in if null (group_at after point).liberties then Nothing
+       else Just (Placed after removed)
+
+-- JavaScript boundary. The browser reads a new value on every tap.
+decode : Char → Maybe Color
+decode 'B' = Just Black
+decode 'W' = Just White
+decode _ = Nothing
+
+encode : Maybe Color → Char
+encode (Just Black) = 'B'
+encode (Just White) = 'W'
+encode Nothing = '.'
+
+%foreign "javascript:lambda:(stones,liberties)=>({stones:__prim_idris2js_array(stones).map(Number),liberties:__prim_idris2js_array(liberties).map(Number)})"
+export_group : List Point → List Point → AnyPtr
+
+%foreign "javascript:lambda:(board,captured)=>board.length?({board,captured:__prim_idris2js_array(captured).map(Number)}):null"
+export_move : Text → List Point → AnyPtr
+
+read_group : Text → Point → AnyPtr
+read_group board point =
+  let group = group_at (map decode (unpack board)) point
+  in export_group group.stones group.liberties
+
+try_move : Text → Point → Char → AnyPtr
+try_move board point player =
+  case decode player >>= play (map decode (unpack board)) point of
+    Nothing ⇒ export_move "" []
+    Just move ⇒ export_move (pack (map encode move.position)) move.captured
+
+%foreign """
+  javascript:lambda:(readGroup,tryMove)=>{
+    const valid = (b,p) => typeof b === 'string' && b.length === 25 &&
+      !/[^BW.]/.test(b) && Number.isInteger(p) && p >= 0 && p < 25;
+    globalThis.Stones = Object.freeze({
+      group: (b,p) => valid(b,p) ? readGroup(b)(BigInt(p)) : {stones:[],liberties:[]},
+      play: (b,p,c) => valid(b,p) && (c === 'B' || c === 'W') ? tryMove(b)(BigInt(p))(c) : null
+    });
+  }
+  """
+install : (Text → Point → AnyPtr) → (Text → Point → Char → AnyPtr) → PrimIO ()
+
+main : IO ()
+main = primIO (install read_group try_move)

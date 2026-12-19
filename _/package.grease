@@ -1,0 +1,40 @@
+#!/usr/bin/env grease
+set -eu -o pipefail
+if (len(ARGV) !== 5) {
+  printf '\033[31mFAIL\033[0m Expected SDK SMALI_JAR PUBLIC_TEST_KEYSTORE ASSEMBLED_DIR NEW_OUTPUT_DIR.\n' >&2
+  exit 2
+}
+for path in @ARGV {
+  if (not path.startsWith('/')) { echo 'FAIL expected absolute paths' >&2; exit 2 }
+}
+var sdk = ARGV[0]
+var smali = ARGV[1]
+var test_key = ARGV[2]
+var assembled = ARGV[3]
+var dest = ARGV[4]
+var tools = "$sdk/build-tools/35.0.0"
+var android = "$(dirname -- "$(realpath -- "$0")")/../android"
+test -s "$assembled/index.html"
+test -s "$test_key"
+printf 'd83f7a36a205e49b4c755f37d27a0ded02779acc0da82a22e19d458dc6e5a89a  %s\n' "$test_key" | sha256sum -c -
+test ! -e "$dest"
+printf '32fa0e88a6c397b3922201adf5f3e534fbaed5a663c71d0c558c3ddce0af844a  %s\n' "$smali" | sha256sum -c -
+printf '\033[36mPackaging First Stones for Android\033[0m\n'
+mkdir -p "$dest/assets"
+cd "$dest"
+cp "$assembled/index.html" assets/index.html
+java -jar "$smali" assemble "$android/smali" -o classes.dex
+"$tools/aapt2" compile --dir "$android/res" -o res.zip
+"$tools/aapt2" link -I "$sdk/platforms/android-34/android.jar" --manifest "$android/AndroidManifest.xml" -A assets -o base.apk res.zip
+zip -q base.apk classes.dex
+"$tools/zipalign" -f -p 4 base.apk aligned.apk
+"$tools/apksigner" sign --ks "$test_key" --ks-key-alias wegert-debug --ks-pass pass:wegert-debug --key-pass pass:wegert-debug --v4-signing-enabled false --out First-Stones.apk aligned.apk
+"$tools/apksigner" verify --verbose --print-certs First-Stones.apk > signer.txt
+grep -Fx 'Signer #1 certificate SHA-256 digest: de9b1d47c5a65e6d46a204b79dd9ee566b9d3c9832ba81ebc4213d3392e92ff9' signer.txt
+"$tools/aapt2" dump badging First-Stones.apk > identity.txt
+grep -F "package: name='org.functorialgames.firststones.dev' versionCode='1' versionName='0.1.0'" identity.txt
+if grep -q '^uses-permission' identity.txt { echo 'FAIL unexpected permission' >&2; exit 1 }
+"$tools/zipalign" -c -p 4 First-Stones.apk
+unzip -p First-Stones.apk assets/index.html | cmp - "$assembled/index.html"
+sha256sum First-Stones.apk assets/index.html classes.dex
+printf '\033[32mPASS\033[0m Android test package verified.\n'
