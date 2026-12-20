@@ -14,12 +14,12 @@ mkdir -p "$output"
 cd "$output"
 printf '\033[36mChecking rules and preparing game\033[0m\n'
 node "$kernel/rules.test.cjs" "$kernel/rules.js"
-test "$(wc -l < "$board/course.tsv")" -eq 24
-test "$(awk -F '\t' 'NF != 8 {bad++} END {print bad+0}' "$board/course.tsv")" -eq 0
-cp "$board/course.tsv" .
+cp "$board/course.tsv" candidate.tsv
+node "$board/validate.cjs" candidate.tsv
+mv candidate.tsv course.tsv
 # Each script starts with the newline following its opening element.
 printf '\n' > code
-cat "$kernel/rules.js" "$board/board.js" >> code
+cat "$kernel/rules.js" "$board/lessons.js" "$board/board.js" >> code
 var digest = "$(openssl dgst -sha256 -binary code | openssl base64 -A)"
 printf '<script>' > scripts
 cat code >> scripts

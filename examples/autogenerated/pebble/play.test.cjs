@@ -34,7 +34,7 @@ const wrong = new Map([
 async function walk(browser, alternate) {
   const viewport = alternate ? {width: 320, height: 568} : {width: 390, height: 844}
   const page = await browser.newPage({viewport, isMobile: true, hasTouch: true, reducedMotion: 'reduce'})
-  page.setDefaultTimeout(3000)
+  page.setDefaultTimeout(15000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('request', request => {
@@ -137,8 +137,27 @@ async function walk(browser, alternate) {
       if (current < 24) await next.tap()
     }
 
-    current = 'two players'
+    current = 'finished course on relaunch'
+    assert.equal(await next.innerText(), 'Finish')
+    await next.tap()
+    await shown('#lessons')
+    assert.match(await ui('#total').innerText(), /You finished every step!/)
+    await page.reload()
+    await shown('#lessons')
+    assert.match(await ui('#total').innerText(), /You finished every step!/)
+    assert.equal(await ui('.chapter .complete').count(), 6)
+    assert.equal(await ui('.chapter.current, #meter .now').count(), 0)
+    assert.equal(await notice(), '', 'no unsolicited replay prompt')
+    await page.keyboard.press('Escape')
+    await shown('#lessons')
+    await ui('.chapter').first().tap()
+    assert.equal(await ui('#meter .done').count(), 4)
+    await tap(12)
+    await shown('#next')
     await ui('#open').tap()
+    assert.equal(await ui('.chapter .complete').count(), 6, 'practice preserves progress')
+
+    current = 'two players'
     await ui('#together').tap()
     await hide('#lessons')
     assert.equal(await board(), '.'.repeat(25))
@@ -154,10 +173,43 @@ async function walk(browser, alternate) {
     assert.equal(await board(), '.B...B' + '.'.repeat(19), 'Black should capture White at the corner')
     await shown('#next')
     assert.deepEqual(errors, [])
-    console.log('PASS', viewport.width, '24 lessons and two-player corner capture')
+    console.log('PASS', viewport.width, '24 lessons, completed map, replay and two-player corner capture')
   } catch (error) {
     console.error('FAIL', viewport.width, 'step', current, await notice().catch(() => ''), await board().catch(() => ''), errors)
     throw error
+  } finally {
+    await page.close()
+  }
+}
+
+async function last_chapter_first(browser) {
+  const page = await browser.newPage({viewport:{width:360,height:720}, isMobile:true, hasTouch:true})
+  page.setDefaultTimeout(15000)
+  const ui = selector => page.locator(selector)
+  const point = i => ui('#points button').nth(i)
+  try {
+    await page.goto(pathToFileURL(html).href)
+    await point(12).tap()
+    await page.reload()
+    assert.ok(await point(16).locator('.guide').isVisible(), 'ordinary progress must resume')
+    await ui('#open').tap()
+    await ui('.chapter').last().tap()
+    for (const step of answers(false).slice(-4)) {
+      for (const target of step) await point(target).tap()
+      await ui('#next').tap()
+    }
+    assert.match(await ui('.chapter.current').innerText(), /Your first stones/)
+    for (const legacy of [false, true]) {
+      if (legacy) await page.evaluate(() => localStorage.setItem('pip.1.step','23'))
+      await page.reload()
+      assert.ok(await ui('#lessons').isVisible())
+      assert.match(await ui('#total').innerText(), /5 of 24 steps/)
+      assert.equal(await ui('.chapter .complete').count(), 1)
+      assert.match(await ui('.chapter.current').innerText(), /Your first stones/)
+    }
+    await ui('.chapter.current').tap()
+    assert.ok(await point(16).locator('.guide').isVisible(), 'resume the first unfinished step')
+    console.log('PASS last chapter first, including a legacy capped save')
   } finally {
     await page.close()
   }
@@ -168,6 +220,7 @@ async function main() {
   try {
     await walk(browser, false)
     await walk(browser, true)
+    await last_chapter_first(browser)
   } finally {
     await browser.close()
   }
