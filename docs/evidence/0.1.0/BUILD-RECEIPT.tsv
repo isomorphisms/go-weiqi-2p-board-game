@@ -1,0 +1,31 @@
+item	value
+local_source_commit	d27d94e940dcef6ceaa3629433301a327203d0d8
+branch	learn-first-stones
+repository_target	isomorphisms/go-weiqi-2p-board-game
+published	no
+package	org.functorialgames.firststones.dev
+version	0.1.0 (1)
+apk	First-Stones.apk
+apk_bytes	37427
+apk_sha256	a737934bb1b68524645c8c726c6cb8a59043f9eab9f291f7d0a4a5ad58c8aed1
+signer	public test key
+signer_sha256	de9b1d47c5a65e6d46a204b79dd9ee566b9d3c9832ba81ebc4213d3392e92ff9
+signature_v2_v3	PASS
+zip_alignment	PASS
+android_permissions	none
+min_sdk	26
+target_sdk	34
+abis	DEX and WebView assets only, no ABI-specific libraries
+game_html_bytes	69104
+game_html_sha256	95df1d6bd1236fe1e71dd6359cbf87c92ad8d4f804f38eeb9e79d090e9f88c66
+classes_dex_sha256	dfb1b9e0008bf8595a790f4f39cd9c7146134b73a65d23967c1a303c3f93eff5
+html_from_archive_matches_apk	PASS
+node_rule_checks	PASS 625 group and 2087 move checks
+chromium_touch_walkthroughs	PASS 24 steps twice and two-player capture at 390x844 and 320x568
+chromium_geometry	PASS 296 checks at each of six viewport sizes
+chromium_progress	PASS after reload
+chromium_voice_controls	PASS mocked speech commands
+android_installation	NOT_RUN
+android_webview	NOT_RUN
+android_speech	NOT_RUN
+physical_Miro_C67	NOT_RUN
