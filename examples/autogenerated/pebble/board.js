@@ -2,14 +2,9 @@
 ;(() => {
   const element = id => document.getElementById(id)
   const icon = name => '<svg aria-hidden="true"><use href="#'+name+'"/></svg>'
-  const point_numbers = field => field ? field.split(',').map(Number) : []
-  const course = element('course').textContent.trim().split('\n').map(line => {
-    const [title,goal,focus,black,white,hints,ask,notice] = line.split('\t')
-    return {title,goal,focus:Number(focus),black:point_numbers(black),
-            white:point_numbers(white),guided:hints==='stars',ask,notice}
-  })
+  const {parse_course, position, solutions, pair_boards, points, row, column, distance} = Lessons
+  const course = parse_course(element('course').textContent.trim())
   const chapters = [...new Set(course.map(step => step.title))]
-  const points = Array.from({length:25}, (_,i) => i)
   const buttons = points.map(i => {
     const button = document.createElement('button')
     button.className = 'point'
@@ -33,75 +28,45 @@
   let narration = read('voice') !== 'off'
   let index, exercise, board, start, player, goals, marks, guides, solved, misses
   let previous, notice_timer
-  const together = () => !exercise
+  let pair = read('pair')
+  let paused_game = null
+  // An initial map has no board yet. Only a two-player game sets exercise to null.
+  const together = () => exercise === null
   const finding = () => exercise && exercise.goal === 'find'
-  const row = i => Math.floor(i / 5)
-  const column = i => i % 5
-  function distance(a,b) {
-    return Math.abs(row(a)-row(b)) + Math.abs(column(a)-column(b))
-  }
   function diagonal(a,b) {
     return Math.abs(row(a)-row(b)) === 1 && Math.abs(column(a)-column(b)) === 1
   }
-  function position(step) {
-    return points.map(i => step.black.includes(i) ? 'B' : step.white.includes(i) ? 'W' : '.').join('')
-  }
 
-  // All acceptable choices are derived before any stars are drawn.
-  function solutions(step,diagram) {
-    const {goal,focus,black} = step
-    if (goal==='find') return Stones.group(diagram,focus).liberties
-    return points.filter(i => {
-      if (diagram[i] !== '.') return false
-      if (goal==='star' && focus!==i) return false
-      if (goal==='corner' && ![0,4,20,24].includes(i)) return false
-      if (goal==='beside' && distance(i,focus)!==1) return false
-      const move = Stones.play(diagram,i,'B')
-      if (!move) return false
-      switch (goal) {
-        case 'capture': case 'finish': return move.captured.includes(focus)
-        case 'bridge': return black.every(p => Stones.group(move.board,i).stones.includes(p))
-        case 'rescue': {
-          const saved = Stones.group(move.board,focus)
-          return saved.stones.includes(i) && saved.liberties.length > 1
-        }
-        case 'close': return Stones.group(move.board,focus).liberties.length===1 && !move.captured.length
-        default: return true
-      }
-    })
-  }
-
-  function begin(number,carry='') {
+  function begin(number) {
+    if (together() && !solved) paused_game = {board,player,previous}
     index = number
     exercise = course[index]
     start = position(exercise)
-    if (exercise.goal==='finish') {
-      const candidates = [3,7].map(p => Stones.play(position(course[index-1]),p,'B').board)
-      if (candidates.includes(carry)) start = carry
-      remember('pair',start)
-    }
+    if (exercise.goal==='finish' && pair_boards(course[index-1]).includes(pair)) start = pair
     remember('step',index)
     goals = solutions(exercise,start)
-    previous = null
     retry()
   }
-  function retry() {
+  function retry(match=null) {
     element('effects').textContent = ''
-    board = start
-    player = 'B'
+    board = match ? match.board : start
+    player = match ? match.player : 'B'
+    previous = match ? match.previous : null
     solved = false
     marks = []
     guides = exercise && exercise.guided ? goals.slice() : []
     misses = 0
     draw()
-    coach(together() ? 'Take turns on one phone. Black goes first. Catch a stone to win!' : exercise.ask)
+    if (!together()) coach(exercise.ask)
+    else if (board!==empty) coach(color_name[player]+' to play.')
+    else coach('Take turns on one phone. Black goes first. Catch a stone to win!')
   }
-  function new_game() {
+  function play_together(match=null) {
     exercise = null
     start = empty
     goals = []
-    previous = null
-    retry()
+    paused_game = null
+    retry(match)
   }
   function finish(i,move) {
     solved = true
@@ -109,16 +74,19 @@
     if (move) board = move.board
     completed.add(index)
     remember('finished',[...completed].join(','))
-    if (exercise.goal==='close') remember('pair',board)
-    remember('step', Math.min(course.length-1,index+1))
+    if (exercise.goal==='close') {
+      pair = board
+      remember('pair',pair)
+    }
+    remember('step',index===course.length-1 ? 'map' : index+1)
     draw(i,move)
     sparkle(i)
     coach(exercise.notice)
   }
   function go_on() {
-    if (together()) new_game()
+    if (together()) play_together()
     else if (index === course.length-1) show_map()
-    else begin(index+1,board)
+    else begin(index+1)
   }
 
   // A hit in a square, a hit on a stone and a legal play elsewhere teach different things.
@@ -141,7 +109,13 @@
     finish(i,Stones.play(board,i,'B'))
   }
   function on_stone(i) {
-    if (finding()) return 'That’s a stone. Look for an empty spot next to it.'
+    if (finding()) {
+      const focus = exercise.focus
+      const target = color_name[board[focus]]
+      if (Stones.group(board,focus).stones.includes(i))
+        return 'You found '+target+'! Look for an empty spot beside '+target+'.'
+      return color_name[board[i]]+' took that spot. Look beside '+target+'.'
+    }
     if (together()) return 'That spot is taken. '+color_name[player]+', pick an empty spot.'
     if (board[i]==='W') return ['capture','finish','close'].includes(exercise.goal)
       ? 'You found White. To catch it, play beside it on an empty spot.'
@@ -236,6 +210,7 @@
   }
 
   function draw(placed=-1,move=null) {
+    document.querySelector('main').hidden = false
     element('coach').classList.toggle('win',solved)
     document.querySelector('h1').textContent = together() ? 'First capture' : exercise.title
     draw_meter()
@@ -271,7 +246,7 @@
     }
     const steps = course.map((v,i)=>v.title===exercise.title ? i : -1).filter(i=>i>=0)
     meter.setAttribute('aria-label','Step '+(steps.indexOf(index)+1)+' of '+steps.length)
-    meter.innerHTML = steps.map(i => '<span class="'+(i===index && !solved ? 'now' : completed.has(i) ? 'done' : '')+'"></span>').join('')
+    meter.innerHTML = steps.map(i => '<span class="'+(completed.has(i) ? 'done' : i===index ? 'now' : '')+'"></span>').join('')
   }
   function draw_actions() {
     const help_button = element('help')
@@ -298,10 +273,44 @@
     bubble.textContent = text
     bubble.setAttribute('aria-label', text+' Tap to hear again.')
     if (narration || explicit) speak(text,explicit)
+    else quiet()
+  }
+  function clear_audio_note() {
+    clearTimeout(notice_timer)
+    element('audio_note').hidden = true
+  }
+  function voice_unavailable() {
+    if (document.hidden) return
+    const note = element('audio_note')
+    note.textContent = 'I can’t read this aloud right now. You can still play along with the words.'
+    note.hidden = false
+    notice_timer = setTimeout(() => note.hidden=true,3000)
+  }
+  function voice_status() {
+    try { return voice.status() } catch (_) { return 'missing' }
+  }
+  // Android queues one line during its eight-second startup. Allow two seconds
+  // of slack, then report a stuck service. Synthesis can fail even after 'ready'.
+  function check_voice(elapsed=0) {
+    const interval = 500
+    notice_timer = setTimeout(() => {
+      if (document.hidden) return
+      const waited = elapsed + interval
+      const status = voice_status()
+      if (status==='missing' || (status==='waiting' && waited>=10000)) return voice_unavailable()
+      if (waited<30000) check_voice(waited)
+    },interval)
   }
   function speak(text,explicit=false) {
-    if (voice && voice.status()!=='missing') return voice.say(text)
-    if (!voice && window.speechSynthesis) {
+    clear_audio_note()
+    if (voice) {
+      try {
+        if (voice_status()!=='missing' && voice.say(text)!==false) {
+          if (explicit) check_voice()
+          return
+        }
+      } catch (_) { /* A disconnected speech service can reject the request. */ }
+    } else if (window.speechSynthesis) {
       const local = window.speechSynthesis.getVoices().find(v => v.localService && /^en\b/i.test(v.lang))
       if (local) {
         const line = new SpeechSynthesisUtterance(text)
@@ -312,17 +321,13 @@
         return
       }
     }
-    if (explicit) {
-      const note = element('audio_note')
-      note.textContent = 'No offline English voice here. You can still play along with the words.'
-      note.hidden = false
-      clearTimeout(notice_timer)
-      notice_timer = setTimeout(() => note.hidden=true,3000)
-    }
+    if (explicit) voice_unavailable()
   }
   function quiet() {
-    if (voice) voice.stop()
-    else if (window.speechSynthesis) window.speechSynthesis.cancel()
+    clear_audio_note()
+    if (voice) {
+      try { voice.stop() } catch (_) { /* The service is already gone. */ }
+    } else if (window.speechSynthesis) window.speechSynthesis.cancel()
   }
   function show_speaker() {
     const button = element('voice')
@@ -335,6 +340,10 @@
     quiet()
     element('total').textContent = completed.size===course.length ? 'You finished every step! Pick a favorite to try again.' :
       'Learn Go with Pip · '+completed.size+' of '+course.length+' steps'
+    const initial = exercise===undefined
+    element('dismiss').hidden = initial
+    const after_finish = solved && !together() && index===course.length-1
+    const current = initial || after_finish ? course.find((_,i)=>!completed.has(i)) : exercise
     const links = element('chapters')
     links.textContent = ''
     chapters.forEach((title,n) => {
@@ -343,16 +352,16 @@
       const count = steps.filter(i=>completed.has(i)).length
       const full = count===steps.length
       const button = document.createElement('button')
-      button.className = 'chapter'+(!together() && exercise.title===title ? ' current' : '')
+      button.className = 'chapter'+(current && current.title===title ? ' current' : '')
       button.innerHTML = '<b class="'+(full?'complete':'')+'">'+(full?icon('tick'):n+1)+'</b>'+title+'<small>'+count+' / '+steps.length+'</small>'
       button.onclick = () => {
         popup.close()
         const target = full ? first : steps.find(i=>!completed.has(i))
-        begin(target,read('pair'))
+        begin(target)
       }
       links.appendChild(button)
     })
-    element('together').innerHTML = (together() && !solved ? 'Back to the game' : 'Play with a friend')+icon('arrow')
+    element('together').innerHTML = (paused_game || (together() && !solved) ? 'Back to the game' : 'Play with a friend')+icon('arrow')
     popup.showModal()
   }
   function flash(x,y) {
@@ -419,9 +428,10 @@
   bubble.onclick = () => speak(bubble.textContent,true)
   element('open').onclick = show_map
   element('dismiss').onclick = () => popup.close()
+  popup.oncancel = event => { if (exercise===undefined) event.preventDefault() }
   element('together').onclick = () => {
     popup.close()
-    if (!together() || solved) new_game()
+    if (!together() || solved) play_together(paused_game)
   }
   element('help').onclick = help
   element('next').onclick = go_on
@@ -430,9 +440,18 @@
     else retry()
   }
   element('keep').onclick = () => element('restart').close()
-  element('clear').onclick = () => { element('restart').close(); new_game() }
+  element('clear').onclick = () => { element('restart').close(); play_together() }
   document.addEventListener('visibilitychange',()=>{if (document.hidden) quiet()})
+  window.addEventListener('pagehide',quiet)
   show_speaker()
-  const resumed = Number(read('step'))
-  begin(Number.isInteger(resumed) && course[resumed] ? resumed : 0,read('pair'))
+  const saved = read('step')
+  const resumed = Number(saved)
+  // Version 0.1.0 saved the last index even after Finish. Honor its completion record.
+  const last = course.length-1
+  if (completed.size===course.length || saved==='map' || (resumed===last && completed.has(last))) {
+    document.querySelector('main').hidden = true
+    show_map()
+  } else {
+    begin(Number.isInteger(resumed) && course[resumed] ? resumed : 0)
+  }
 })()

@@ -23,10 +23,12 @@ answer. The type of the goal distinguishes finding points from playing stones.
 
 Table generation is pure. The sole effect is writing the table to standard output.
 Columns are tab-separated and text contains no tabs or newlines. Points are encoded
-as row-major integers from 0 to 24. No overlaps, empty targets for every move,
-no empty focus for finding liberties, and at least one solution are checked by
-playing the course against the compiled rules. One exercise uses the result of
-the preceding move when available, with an explicit fallback diagram for replay.
+as row-major integers from 0 to 24. Before replacing or packaging the table,
+`validate.cjs` checks these integers and rejects duplicate points before
+constructing a board. It checks the focus and starting groups and asks the same
+`lessons.js` code as the board to find legal solutions with the compiled rules.
+Both moves leading to White’s pass must let Black capture the pair. The replay
+diagram must match one of those two positions.
 
 ## Idriç attempt
 
@@ -50,6 +52,6 @@ course generation or the rules. A native binding for the WebView DOM,
 speech queue and touch event stream would allow more of the presentation
 layer to use Idriç directly. A useful acceptance case would take a tap in
 a square and one at the nearest crossing, issue different spoken replies,
-and leave the first board unchanged. The two Playwright programs exercise
+and leave the first board unchanged. The Playwright programs exercise
 the browser side. Both legal continuations of the shared-liberty puzzle
 were played. The Android voice and hardware are separate test boundaries.

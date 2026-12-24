@@ -16,8 +16,7 @@ printf '\033[36mGenerating lessons\033[0m\n'
 env IDRIS2_PATH="$idric/_/libs/prelude/build/ttc:$idric/_/libs/base/build/ttc" \
   IDRIS2_DATA="$idric/_/support" "$compiler" --cg node -o course Course.idric
 node build/exec/course > course.tsv
-test "$(wc -l < course.tsv)" -eq 24
-test "$(awk -F '\t' 'NF != 8 {bad++} END {print bad+0}' course.tsv)" -eq 0
+node "$here/validate.cjs" course.tsv
 mv course.tsv "$here/course.tsv"
 cd "$here"
 rm -r -- "$work"
